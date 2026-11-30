@@ -7,7 +7,26 @@ const userRoutes = require("./modules/users/user.routes");
 const transacaoRoutes = require("./modules/controle-financeiro/transacao.routes");
 const {httpLogger} = require("./shared/logger/logger");
 
-app.use(cors());
+const allowedOrigins = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(",").map((origin) => origin.trim())
+  : ["http://localhost:5173", "http://localhost:3000"]; // Fallback seguro para dev local
+
+app.use(
+  cors({
+    origin: function (origin, callback) {
+      // Permite requisições sem origin (como Postman, Insomnia, apps mobile ou servidores)
+      if (!origin) return callback(null, true);
+
+      if (allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error("Bloqueado pela política de CORS"));
+    },
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  })
+);
+
 app.use(express.json());
 app.use(httpLogger);
 
