@@ -1,117 +1,174 @@
-# 💰 API de Controle Financeiro
+# Backend - API de Gestão Financeira
 
-API RESTful desenvolvida em **Node.js** e **Express** para gerenciamento de finanças pessoais. O sistema permite a autenticação de usuários e o registro detalhado de movimentações financeiras (entradas e saídas), contando com documentação interativa via **Swagger** e monitoramento estruturado com **Pino**.
+API REST da aplicação de gestão financeira. O backend é responsável pelo cadastro e autenticação de usuários, pelo CRUD de transações e pelo acesso ao banco PostgreSQL.
 
----
+## Tecnologias
 
-## 🚀 Funcionalidades
+- Node.js
+- Express 5
+- PostgreSQL
+- Sequelize e Sequelize CLI
+- JWT
+- bcryptjs
+- Swagger UI e swagger-autogen
+- Pino, pino-http e pino-roll
+- Jest e Supertest
 
-- **Autenticação e Segurança:** Cadastro de usuários, login com geração de token JWT e proteção de rotas privadas.
-- **Gestão de Transações:** Criação, listagem, atualização e exclusão (CRUD) de registros financeiros.
-- **Categorização:** Classificação de movimentações entre **Entradas** (receitas) e **Saídas** (despesas).
-- **Resumo Financeiro:** Cálculo de saldo total, total de entradas e total de saídas por usuário.
-- **Documentação Interativa:** Rotas e schemas documentados automaticamente com **Swagger**.
-- **Observabilidade:** Logs estruturados de requisições HTTP e erros com **Pino** (com suporte a rotação de arquivos em produção).
+## Funcionalidades
 
----
+- Cadastro e login de usuários
+- Autenticação por token JWT
+- Proteção das rotas de transações
+- CRUD de entradas e saídas financeiras
+- Transações isoladas por usuário
+- Documentação OpenAPI/Swagger
+- Logs HTTP e de aplicação
 
-## 🛠️ Tecnologias Utilizadas
+## Pré-requisitos
 
-- **[Node.js](https://nodejs.org)** & **[Express](https://expressjs.com)** — Estrutura base da API REST
-- **[JWT (JSON Web Token)](https://jwt.io)** — Autenticação e controle de acesso
-- **[Swagger (swagger-autogen / swagger-ui-express)](https://swagger.io)** — Documentação interativa da API
-- **[Pino](https://getpino.io) & [pino-http](https://github.com)** — Sistema de logs de alta performance
-- **[Nodemon](https://nodemon.io)** — Reinicialização automática em ambiente de desenvolvimento
+- Node.js e npm
+- PostgreSQL
 
----
+## Instalação
 
-## 📁 Estrutura do Projeto
+Na raiz do repositório:
+
+```bash
+cd backend
+npm install
+cp .env.example .env
+```
+
+No Windows, caso `cp` não esteja disponível:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Configure o arquivo `.env`:
+
+```env
+DB_HOST=localhost
+DB_PORT=5432
+DB_USER=postgres
+DB_PASSWORD=sua_senha
+DB_NAME=gestao_financeira
+DB_NAME_TEST=gestao_financeira_test
+DB_DIALECT=postgres
+JWT_SECRET=uma_chave_secreta_segura
+NODE_ENV=development
+SERVER_PORT=3000
+LOG_LEVEL=debug
+CORS_ORIGIN=http://localhost:5173
+DATABASE_URL=
+```
+
+Em ambiente local, o servidor utiliza `DB_*`. Em produção, o Sequelize usa `DATABASE_URL` quando `NODE_ENV=production`.
+
+## Banco de dados
+
+Crie o banco configurado em `DB_NAME` no PostgreSQL e aplique as migrations:
+
+```bash
+npx sequelize-cli db:migrate
+```
+
+Para popular dados iniciais, caso necessário:
+
+```bash
+npx sequelize-cli db:seed:all
+```
+
+## Executando
+
+Regenera o Swagger e inicia em modo de desenvolvimento:
+
+```bash
+npm run dev
+```
+
+Inicia sem Nodemon:
+
+```bash
+npm start
+```
+
+URLs locais:
+
+- API: `http://localhost:3000`
+- Swagger: `http://localhost:3000/api-docs`
+
+Para gerar novamente o Swagger sem iniciar o servidor:
+
+```bash
+npm run swagger
+```
+
+## Rotas
+
+As rotas abaixo devem ser usadas com o prefixo `/api`.
+
+| Método | Rota | Autenticação | Descrição |
+|---|---|---:|---|
+| POST | `/api/users/register` | Não | Cadastra um usuário |
+| POST | `/api/users/login` | Não | Autentica e retorna um token JWT |
+| GET | `/api/transacoes` | Sim | Lista as transações do usuário |
+| POST | `/api/transacoes` | Sim | Cria uma transação |
+| GET | `/api/transacoes/:id` | Sim | Busca uma transação por ID |
+| PUT | `/api/transacoes/:id` | Sim | Atualiza uma transação |
+| DELETE | `/api/transacoes/:id` | Sim | Exclui uma transação |
+
+Envie o token nas rotas protegidas:
+
+```http
+Authorization: Bearer <token>
+```
+
+Exemplo de transação:
+
+```json
+{
+  "descricao": "Salário",
+  "valor": 5000,
+  "tipo": "entrada",
+  "data_transacao": "2026-11-30"
+}
+```
+
+O campo `tipo` aceita `entrada` e `saida`.
+
+## Testes
+
+```bash
+npm test
+```
+
+Os testes usam as configurações do ambiente `test` e dependem de um banco PostgreSQL configurado em `DB_NAME_TEST`.
+
+## Estrutura
 
 ```text
 backend/
-|__ __tests__                          # Configuração de testes   
-├── logs/                              # Arquivos de log gerados em produção (ignorado no Git)
+├── __tests__/                 # Testes automatizados
 ├── src/
-│   ├── modules/                       # Regras de entrada e saída das requisições, modelos, rotas e serviços
-│       ├── controle-financeiro/       
-│       ├── users/                     
-│   ├── shared/
-│   │   └── database/                  # Configuração do DB, migrations e seeders
-│   │   └── logger/                    # Configuração do Pino e pino-http
-│   │   └── middlewares/               # Configuração de segurança em rotas
-│   ├── app.js             # Configuração do Express e middlewares
-│   └── server.js          # Inicialização do servidor
-├── .env                   # Variáveis de ambiente
-├── .sequelizerc           # Configuração do sequelize
-├── swagger.js             # Script gerador da documentação Swagger
-├── swagger-output.json    # Arquivo gerado com as especificações OpenAPI
-├── .env.example           # Exemplo de variáveis de ambiente
+│   ├── modules/
+│   │   ├── users/             # Usuários, autenticação e rotas
+│   │   └── controle-financeiro/
+│   └── shared/
+│       ├── database/          # Conexão, migrations e seeders
+│       ├── logger/            # Configuração do Pino
+│       └── middlewares/       # Middleware JWT
+│   ├── app.js                 # Configuração do Express
+│   └── server.js              # Inicialização do servidor
+├── .env.example
+├── .sequelizerc
+├── swagger.js
+├── swagger-output.json
 └── package.json
 ```
 
----
+## Logs
 
-## ⚙️ Pré-requisitos e Instalação
-
-1. **Clone o repositório:**
-   ```bash
-   git clone https://github.com
-   cd SEU_REPOSITORIO/backend
-   ```
-
-2. **Instale as dependências:**
-   ```bash
-   npm install
-   ```
-
-3. **Configure as variáveis de ambiente:**
-   Crie um arquivo `.env` na raiz da pasta `backend` baseado no `.env.example`:
-   ```env
-   PORT=3000
-   NODE_ENV=development
-   JWT_SECRET=sua_chave_secreta_aqui
-   DATABASE_URL=sua_string_de_conexao_aqui
-   LOG_LEVEL=debug
-   ```
-
-4. **Inicie o servidor em modo de desenvolvimento:**
-   ```bash
-   npm run dev
-   ```
-   *(Este comando gera automaticamente a documentação do Swagger e inicia o servidor com Nodemon).*
-
----
-
-## 📚 Documentação da API (Swagger)
-
-Com o servidor rodando, acesse a interface interativa do Swagger para testar todas as rotas diretamente pelo navegador:
-
-👉 **http://localhost:3000/api-docs** *(ajuste caso sua rota do Swagger seja `/docs`)*
-
-### Principais Endpoints
-
-| Método | Rota | Descrição | Autenticação |
-| :--- | :--- | :--- | :---: |
-| `POST` | `/users/register` | Cadastra um novo usuário | Não |
-| `POST` | `/users/login` | Realiza login e retorna o token JWT | Não |
-| `GET` | `/transacoes` | Lista todas as entradas e saídas do usuário | Sim |
-| `POST` | `/transacoes` | Registra uma nova entrada ou saída | Sim |
-| `PUT` | `/transacoes/:id` | Atualiza uma movimentação existente | Sim |
-| `DELETE` | `/transacoes/:id` | Remove uma movimentação | Sim |
-
----
-
-## 📝 Monitoramento e Logs (Pino)
-
-A aplicação utiliza o **Pino** para rastreamento de requisições HTTP, alertas e erros internos:
-
-- **Desenvolvimento (`NODE_ENV=development`):** Os logs são formatados no terminal com cores (`pino-pretty`) a partir do nível `debug`.
-- **Produção (`NODE_ENV=production`):** Os logs são gravados em formato JSON estruturado na pasta `/logs` na raiz do projeto, com rotação diária automática (`pino-roll`):
-  - `logs/app.*.log` — Registra requisições HTTP e eventos gerais (`info`, `warn`, `error`, `fatal`).
-  - `logs/error.*.log` — Isola apenas falhas e exceções críticas (`error` e `fatal`).
-
----
-
-## 👨‍💻 Autor
-
-Desenvolvido por **Erikson** — [GitHub](https://github.com/eriksoncampos/gestao-financeira.git)
+- Desenvolvimento: saída colorida no terminal com `pino-pretty`.
+- Produção: arquivos JSON em `backend/logs/app.*.log` e `backend/logs/error.*.log`.
+- `app` mantém até 14 arquivos diários e `error` mantém até 30.
